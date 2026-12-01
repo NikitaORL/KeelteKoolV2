@@ -109,5 +109,63 @@ namespace KeelteKoolV2.SeleniumTesting
             Assert.Contains("Õppejõud", driver.FindElement(By.CssSelector(".h1")).Text);
             Assert.Null(FindRow(driver, Name));
         }
+        /// <summary>
+        /// Test kontrollib, et muutmisvormil kuvatakse salvestatud andmed.
+        /// </summary>
+        [Fact]
+        [Order(4)]
+        public void EditForm_ContainsSavedData()
+        {
+            using var driver = Open();
+            Row(driver, Name).FindElement(By.LinkText("Muuda")).Click();
+            Assert.Equal(Name, driver.FindElement(By.Id("FirstName")).GetAttribute("value"));
+            Assert.Equal("Kask", driver.FindElement(By.Id("LastName")).GetAttribute("value"));
+            Assert.Equal("Eesti keel", driver.FindElement(By.Id("Qualifications")).GetAttribute("value"));
+        }
+
+        /// <summary>
+        /// Test kontrollib, et muutmise katkestamisel jäävad vanad andmed alles.
+        /// </summary>
+        [Fact]
+        [Order(5)]
+        public void CancelEdit_KeepsSavedData()
+        {
+            using var driver = Open();
+            Row(driver, Name).FindElement(By.LinkText("Muuda")).Click();
+            Fill(driver, Name, "Mets", "Saksa keel");
+            driver.FindElement(By.LinkText("Tagasi")).Click();
+            CheckRow(driver, Name, "Kask", "Eesti keel");
+        }
+
+        /// <summary>
+        /// Test kontrollib, et kustutamise katkestamisel jääb õppejõud nimekirja.
+        /// </summary>
+        [Fact]
+        [Order(6)]
+        public void CancelDelete_KeepsLecturer()
+        {
+            using var driver = Open();
+            Row(driver, Name).FindElement(By.LinkText("Kustuta")).Click();
+            driver.FindElement(By.LinkText("Tagasi")).Click();
+            CheckRow(driver, Name, "Kask", "Eesti keel");
+        }
+
+        /// <summary>
+        /// Test kontrollib, et puuduva perekonnanimega õppejõudu ei salvestata.
+        /// </summary>
+        [Fact]
+        [Order(7)]
+        public void CreateWithoutLastName_DoesNotSave()
+        {
+            using var driver = Open();
+            var invalidName = "Test-" + Guid.NewGuid().ToString("N");
+            driver.FindElement(By.LinkText("Lisa uus õppejõud")).Click();
+            Fill(driver, invalidName, "", "Inglise keel");
+            Submit(driver);
+            Assert.Equal("Lisa uus õppejõud", driver.FindElement(By.TagName("h1")).Text);
+            driver.Navigate().GoToUrl(Url);
+            Assert.Null(FindRow(driver, invalidName));
+        }
+
     }
 }
